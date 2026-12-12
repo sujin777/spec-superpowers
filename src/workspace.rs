@@ -33,11 +33,29 @@ pub fn read_opt(p: &Path) -> Result<Option<String>> {
     }
 }
 
+/// Canonical absolute path without the Windows verbatim prefix (`\\?\`), which
+/// `canonicalize` adds and which confuses people when printed.
+pub fn canonical(p: &Path) -> Result<PathBuf> {
+    let c = p
+        .canonicalize()
+        .with_context(|| format!("경로를 찾을 수 없습니다: {}", p.display()))?;
+    Ok(strip_verbatim(c))
+}
+
+pub fn strip_verbatim(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        p
+    }
+}
+
 impl Workspace {
     pub fn discover(start: &Path) -> Result<Self> {
-        let start = start
-            .canonicalize()
-            .with_context(|| format!("경로를 찾을 수 없습니다: {}", start.display()))?;
+        let start = canonical(start)?;
         for dir in start.ancestors() {
             if dir.join(".specify").is_dir() || dir.join("specs").is_dir() {
                 return Ok(Self {
@@ -141,4 +159,25 @@ fn current_branch(root: &Path) -> Option<String> {
     out.status
         .success()
         .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verbatim_prefix_is_stripped() {
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\C:\Users\me\proj")),
+            PathBuf::from(r"C:\Users\me\proj")
+        );
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\UNC\server\share")),
+            PathBuf::from(r"\\server\share")
+        );
+        assert_eq!(
+            strip_verbatim(PathBuf::from("/home/me")),
+            PathBuf::from("/home/me")
+        );
+    }
 }

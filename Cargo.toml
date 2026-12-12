@@ -1,6 +1,6 @@
 [package]
 name = "spec-superpowers"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Spec Kit × Superpowers integration: installs the bridge kit and checks spec-driven execution gates"
 license = "MIT"

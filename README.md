@@ -27,11 +27,22 @@ cargo install --git https://github.com/sujin777/spec-superpowers
 대상 프로젝트에서:
 
 ```bash
-specify init --here --ai claude   # Spec Kit 초기화
-ssp install                       # 연동 키트 설치
+specify init --here --ai claude   # 1) Spec Kit 초기화 (먼저!)
+ssp setup                         # 2) git init + 연동 키트 + Superpowers 플러그인 + 점검
 ```
 
-Superpowers는 Claude Code에서 `/plugin`으로 설치합니다.
+`ssp setup`은 다음을 순서대로 처리합니다.
+
+1. git 저장소가 아니면 `git init` (worktree 격리에 필요)
+2. 연동 키트 설치 (`ssp install`과 같음)
+3. Superpowers가 없으면 `claude plugin marketplace add obra/superpowers-marketplace` → `claude plugin install superpowers@superpowers-marketplace` 실행
+4. `ssp doctor`로 최종 점검
+
+플러그인을 설치한 뒤에는 **Claude Code 세션을 새로 열어야** 스킬이 보입니다.
+
+> Spec Kit은 `ssp`보다 **먼저** 초기화하세요. `specify init`이 constitution 파일을 템플릿으로 덮어쓸 수 있습니다. 순서가 바뀌었다면 `specify init` 후 `ssp install --force`를 실행하면 원칙 블록이 다시 들어갑니다.
+
+무엇이 빠졌는지만 보려면 `ssp doctor`를 실행하세요.
 
 `ssp install`이 설치하는 것 (모든 파일이 바이너리에 내장):
 
@@ -68,6 +79,8 @@ Claude Code에는 "spec-driven-execution으로 구현해줘"라고 요청하면 
 ## 명령어
 
 ```text
+ssp setup [경로] [--no-plugin] [--force]   git init + 키트 + Superpowers + 점검을 한 번에
+ssp doctor [경로]                          사전 조건 점검 (빠진 것이 있으면 종료 코드 1)
 ssp install [경로] [--force] [--dry-run]   키트 설치
 ssp uninstall [경로] [--force] [--dry-run] 키트 제거
 ssp status                                 기능별 작업 진행·미반영 델타·수용 기준 수
@@ -91,6 +104,16 @@ ssp delta resolve -f <기능> <번호>
 | constitution 실행 원칙 설치 여부 | 경고 | 경고 |
 
 코드 블록과 HTML 주석 안의 내용은 무시합니다. "수용 기준마다 테스트가 있는지"는 자동으로 판단할 수 없어 안내만 출력합니다.
+
+### `doctor`가 보는 것
+
+| 항목 | 필수 | 판단 기준 |
+|---|---|---|
+| git 저장소 | ✓ | `git rev-parse --is-inside-work-tree` |
+| Spec Kit 초기화 | ✓ | `.specify/scripts/` 또는 `.specify/templates/spec-template.md` |
+| 연동 키트 | ✓ | 스킬 파일 + CLAUDE.md·constitution 블록 |
+| Claude Code CLI | | `claude --version` |
+| Superpowers 플러그인 | ✓ | `~/.claude/plugins/installed_plugins.json` (또는 `$CLAUDE_CONFIG_DIR`)의 `superpowers@…` |
 
 종료 코드: `0` 통과, `1` 점검 실패, `2` 사용 오류(프로젝트·기능을 찾지 못함 등).
 
