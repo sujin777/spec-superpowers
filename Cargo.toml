@@ -1,0 +1,20 @@
+[package]
+name = "spec-superpowers"
+version = "0.1.0"
+edition = "2021"
+description = "Spec Kit × Superpowers integration: installs the bridge kit and checks spec-driven execution gates"
+license = "MIT"
+readme = "README.md"
+keywords = ["spec-kit", "claude-code", "tdd", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "ssp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
